@@ -1,6 +1,6 @@
 
 import mongoose from "mongoose";
-
+import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import CouponTransaction from "../models/CouponTransaction.js";
 import MealRedemption from "../models/MealRedemption.js";
@@ -12,6 +12,36 @@ export async function createMealRedemption(req, res, next) {
         if (req.user.role !== "CUSTOMER") {
             return res.status(403).json({
                 message: "Only customers can redeem meal coupons.",
+            });
+        }
+        // Verify the customer's password before redemption.
+        const { password } = req.body;
+
+        if (typeof password !== "string" || !password) {
+            return res.status(400).json({
+                message: "Password is required to redeem a meal.",
+            });
+        }
+
+        const customer = await User.findOne({
+            _id: req.user._id,
+            messId: req.user.messId._id,
+        }).select("+passwordHash");
+
+        if (!customer) {
+            return res.status(404).json({
+                message: "Customer account not found.",
+            });
+        }
+
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            customer.passwordHash
+        );
+
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                message: "Incorrect password. Meal redemption cancelled.",
             });
         }
 

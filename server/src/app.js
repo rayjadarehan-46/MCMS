@@ -6,6 +6,8 @@ import transactionRoutes from "./routes/transaction.routes.js";
 import refillRoutes from "./routes/refill.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import mealRedemptionRoutes from "./routes/mealRedemption.routes.js";
+import customerRoutes from "./routes/customer.routes.js";
+import passwordResetRoutes from "./routes/passwordReset.routes.js";
 
 const app = express();
 
@@ -58,6 +60,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/refills", refillRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/meal-redemptions", mealRedemptionRoutes);
+app.use("/api/customers", customerRoutes);
+app.use("/api/password-reset", passwordResetRoutes);
 
 
 // Central error handler
