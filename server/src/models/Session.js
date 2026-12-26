@@ -31,6 +31,9 @@ const sessionSchema = new mongoose.Schema({
 });
 
 sessionSchema.index({ userId: 1 });
-sessionSchema.index({ expiresAt: 1 });
+sessionSchema.index(
+  { expiresAt: 1 },
+  { expireAfterSeconds: 0 }
+);
 
 export default mongoose.model("Session", sessionSchema);

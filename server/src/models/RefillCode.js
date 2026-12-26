@@ -43,4 +43,14 @@ const refillCodeSchema = new mongoose.Schema({
 
 refillCodeSchema.index({ messId: 1, usedAt: 1 });
 
+refillCodeSchema.index(
+  { expiresAt: 1 },
+  {
+    expireAfterSeconds: 0,
+    partialFilterExpression: {
+      expiresAt: { $type: "date" },
+    },
+  }
+);
+
 export default mongoose.model("RefillCode", refillCodeSchema);
