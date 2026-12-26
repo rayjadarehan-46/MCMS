@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../services/api";
@@ -24,6 +24,8 @@ export default function CustomerDashboard() {
     const [password, setPassword] = useState("");
     const [redemptionError, setRedemptionError] = useState("");
     const [showRedemptionModal, setShowRedemptionModal] = useState(false);
+    const redeemRequestRef = useRef(false);
+    const idempotencyKeyRef = useRef(null);
 
     useEffect(() => {
         if (!redemption?.expiresAt) return;
@@ -50,19 +52,27 @@ export default function CustomerDashboard() {
     function handleRedeem() {
         setPassword("");
         setRedemptionError("");
+
+        idempotencyKeyRef.current = crypto.randomUUID();
+
         setShowPasswordModal(true);
     }
 
     async function handlePasswordConfirm(e) {
         e.preventDefault();
 
+        // Prevent multiple submissions, including rapid double-clicks.
+        if (redeemRequestRef.current) return;
+
+        redeemRequestRef.current = true;
+        setRedeeming(true);
         setRedemptionError("");
 
         try {
             const data = await apiRequest("/meal-redemptions/", {
                 method: "POST",
                 body: JSON.stringify({
-                    idempotencyKey: crypto.randomUUID(),
+                    idempotencyKey: idempotencyKeyRef.current,
                     password,
                 }),
             });
@@ -73,8 +83,14 @@ export default function CustomerDashboard() {
             setShowPasswordModal(false);
             setShowRedemptionModal(true);
             setPassword("");
+
+            // Redemption succeeded; next attempt gets a new key.
+            idempotencyKeyRef.current = null;
         } catch (error) {
             setRedemptionError(error.message);
+        } finally {
+            redeemRequestRef.current = false;
+            setRedeeming(false);
         }
     }
     async function handleRefill() {
@@ -374,7 +390,10 @@ export default function CustomerDashboard() {
                             <button
                                 className="secondary-button"
                                 type="button"
-                                onClick={() => setShowPasswordModal(false)}
+                                onClick={() => {
+                                    setShowPasswordModal(false);
+                                    idempotencyKeyRef.current = null;
+                                }}
                                 disabled={redeeming}
                             >
                                 Cancel
